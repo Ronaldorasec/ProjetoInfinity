@@ -1,0 +1,126 @@
+wayne-security-system/
+├── backend/
+│   ├── controllers/
+│   ├── middleware/
+│   ├── models/
+│   ├── routes/
+│   ├── utils/
+│   ├── server.js
+│   └── .env
+├── frontend/
+│   ├── assets/
+│   ├── components/
+│   ├── pages/
+│   ├── index.html
+│   └── style.css
+├── facial-auth/
+│   ├── app.py
+│   └── known_faces/
+├── README.md
+└── package.json
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const authRoutes = require('./routes/auth');
+const resourceRoutes = require('./routes/resources');
+const dashboardRoutes = require('./routes/dashboard');
+
+dotenv.config();
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+app.use('/api/auth', authRoutes);
+app.use('/api/resources', resourceRoutes);
+app.use('/api/dashboard', dashboardRoutes);
+
+app.listen(process.env.PORT || 3000, () => {
+  console.log('Servidor rodando na porta 3000');
+});
+const jwt = require('jsonwebtoken');
+
+function verifyToken(req, res, next) {
+  const token = req.headers['authorization'];
+  if (!token) return res.status(403).send('Token ausente');
+
+  jwt.verify(token, process.env.JWT_SECRET, (err, decoded) => {
+    if (err) return res.status(401).send('Token inválido');
+    req.user = decoded;
+    next();
+  });
+}
+
+module.exports = verifyToken;
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Indústrias Wayne</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>🦇 Indústrias Wayne – Sistema de Segurança</h1>
+  </header>
+  <main>
+    <section id="login">
+      <h2>Login</h2>
+      <input type="text" id="username" placeholder="Usuário" />
+      <input type="password" id="password" placeholder="Senha" />
+      <button onclick="login()">Entrar</button>
+    </section>
+    <section id="dashboard" style="display:none;">
+      <h2>Dashboard</h2>
+      <canvas id="securityChart"></canvas>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+body {
+  background-color: #111;
+  color: #eee;
+  font-family: 'Orbitron', sans-serif;
+  padding: 20px;
+}
+header {
+  text-align: center;
+  margin-bottom: 30px;
+}
+input, button {
+  display: block;
+  margin: 10px auto;
+  padding: 10px;
+}
+from flask import Flask, request, jsonify
+import face_recognition
+
+app = Flask(__name__)
+
+@app.route('/validate-face', methods=['POST'])
+def validate_face():
+    image = face_recognition.load_image_file(request.files['image'])
+    encoding = face_recognition.face_encodings(image)[0]
+
+    known_image = face_recognition.load_image_file("known_faces/bruce.jpg")
+    known_encoding = face_recognition.face_encodings(known_image)[0]
+
+    result = face_recognition.compare_faces([known_encoding], encoding)
+    return jsonify({'access': 'granted' if result[0] else 'denied'})
+
+app.run(port=5000)
+# 🦇 Wayne Security System
+
+Sistema full stack para controle de acesso, gestão de recursos e visualização de dados das Indústrias Wayne.
+
+## 🔧 Instalação
+
+```bash
+git clone https://github.com/seu-usuario/wayne-security-system.git
+cd wayne-security-system
+npm install
+npm start
+cd facial-auth
+pip install flask face_recognition
+python app.py
